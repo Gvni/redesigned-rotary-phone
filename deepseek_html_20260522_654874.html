@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测测你的近况</title>
+    <style>
+        :root {
+            --grid-size: 28px;
+            --bg: #f8f8f6;
+            --card-bg: #ffffff;
+            --text: #1a1a1a;
+            --text-secondary: #555;
+            --accent: #1a1a1a;
+            --accent-light: #3a3a3a;
+            --border: #d9d9d6;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.07);
+            --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.11);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --transition: 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+            --font-stack: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--font-stack);
+            background-color: #f0f0ed;
+            background-image:
+                linear-gradient(rgba(0, 0, 0, 0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 0, 0, 0.025) 1px, transparent 1px);
+            background-size: var(--grid-size) var(--grid-size);
+            background-position: center center;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: var(--text);
+            -webkit-tap-highlight-color: transparent;
+            position: relative;
+        }
+
+        /* 背景装饰棋子格 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background:
+                repeating-conic-gradient(rgba(0, 0, 0, 0.012) 0% 25%, transparent 0% 50%) 50% / calc(var(--grid-size) * 2) calc(var(--grid-size) * 2);
+            opacity: 0.6;
+        }
+
+        /* ============ 主容器 ============ */
+        .main-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 560px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            border: 1px solid var(--border);
+            transition: all var(--transition);
+        }
+
+        /* 顶部装饰条 - 黑白格子 */
+        .top-strip {
+            height: 8px;
+            background: repeating-linear-gradient(90deg,
+                    #1a1a1a 0px,
+                    #1a1a1a 14px,
+                    #e8e8e4 14px,
+                    #e8e8e4 28px);
+            flex-shrink: 0;
+        }
+
+        /* ============ 视图容器 ============ */
+        .view {
+            display: none;
+            flex-direction: column;
+            padding: 32px 28px 36px;
+            animation: fadeSlideIn 0.35s ease forwards;
+        }
+        .view.active {
+            display: flex;
+        }
+
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        @keyframes pulseDot {
+            0%,
+            100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.35);
+            }
+        }
+        @keyframes bounceIn {
+            0% {
+                transform: scale(0.85);
+                opacity: 0;
+            }
+            60% {
+                transform: scale(1.04);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        @keyframes checkDraw {
+            from {
+                stroke-dashoffset: 30;
+            }
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        /* ============ 标题区 ============ */
+        .header-section {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .logo-icon {
+            font-size: 48px;
+            display: inline-block;
+            animation: bounceIn 0.5s ease forwards;
+            margin-bottom: 6px;
+        }
+        .site-title {
+            font-size: 1.7rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: var(--accent);
+            margin: 0;
+        }
+        .site-subtitle {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            letter-spacing: 0.3px;
+        }
+
+        /* ============ 表单 ============ */
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            color: var(--accent);
+            letter-spacing: 0.3px;
+        }
+        .form-label .required-star {
+            color: #e04848;
+            margin-left: 2px;
+        }
+        .form-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 1rem;
+            font-family: var(--font-stack);
+            background: #fafaf9;
+            transition: all var(--transition);
+            color: var(--text);
+            outline: none;
+        }
+        .form-input:focus {
+            border-color: var(--accent);
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.04);
+        }
+        .form-input::placeholder {
+            color: #bbb;
+        }
+
+        /* ============ 按钮 ============ */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 13px 28px;
+            border-radius: 30px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 0.4px;
+            border: none;
+            transition: all var(--transition);
+            font-family: var(--font-stack);
+            text-decoration: none;
+            white-space: nowrap;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+        }
+        .btn-primary:hover {
+            background: #333;
+            box-shadow: 0 6px 22px rgba(0, 0, 0, 0.26);
+            transform: translateY(-2px);
+        }
+        .btn-primary:active {
+            transform: scale(0.96);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+        .btn-outline {
+            background: #fff;
+            color: var(--accent);
+            border: 2px solid var(--accent);
+        }
+        .btn-outline:hover {
+            background: #f5f5f3;
+            transform: translateY(-1px);
+        }
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            border-radius: 20px;
+            letter-spacing: 0.3px;
+        }
+        .btn-danger {
+            background: #e04848;
+            color: #fff;
+            border: none;
+        }
+        .btn-danger:hover {
+            background: #c03939;
+            box-shadow: 0 4px 14px rgba(224, 72, 72, 0.3);
+        }
+        .btn-full {
+            width: 100%;
+            justify-content: center;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        /* ============ 进度条 ============ */
+        .progress-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .progress-bar-outer {
+            flex: 1;
+            height: 8px;
+            background: #e8e8e4;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+        .progress-bar-inner {
+            height: 100%;
+            background: repeating-linear-gradient(90deg,
+                    #1a1a1a 0px,
+                    #1a1a1a 10px,
+                    #555 10px,
+                    #555 20px);
+            border-radius: 10px;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 0%;
+        }
+        .progress-text {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            min-width: 36px;
+            text-align: right;
+            letter-spacing: 0.3px;
+        }
+
+        /* ============ 题目卡片 ============ */
+        .question-card {
+            background: #fdfdfc;
+            border: 2px solid #eee;
+            border-radius: var(--radius);
+            padding: 22px 20px;
+            margin-bottom: 14px;
+            transition: all var(--transition);
+            animation: fadeSlideIn 0.4s ease forwards;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+        }
+        .question-number {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            background: var(--accent);
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 14px;
+            margin-bottom: 10px;
+        }
+        .question-text {
+            font-size: 1.05rem;
+            font-weight: 600;
+            line-height: 1.5;
+            margin-bottom: 16px;
+            color: var(--accent);
+        }
+        .options-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+        .option-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 13px 15px;
+            border: 2px solid #e8e8e4;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all var(--transition);
+            background: #fff;
+            font-size: 0.95rem;
+            line-height: 1.45;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            position: relative;
+        }
+        .option-item:hover {
+            border-color: #c5c5c0;
+            background: #fafaf8;
+            transform: translateX(2px);
+        }
+        .option-item.selected {
+            border-color: var(--accent);
+            background: #f9f9f7;
+            box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.04);
+            font-weight: 500;
+        }
+        .option-letter {
+            flex-shrink: 0;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #f0f0ed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: var(--accent);
+            transition: all var(--transition);
+            letter-spacing: 0;
+        }
+        .option-item.selected .option-letter {
+            background: var(--accent);
+            color: #fff;
+        }
+        .option-text {
+            flex: 1;
+            padding-top: 4px;
+        }
+
+        /* 选中动画勾 */
+        .option-item.selected .option-letter::after {
+            content: '✓';
+            position: absolute;
+            opacity: 0;
+            animation: fadeIn 0.2s ease 0.05s forwards;
+        }
+        .option-item.selected .option-letter {
+            position: relative;
+            color: transparent;
+        }
+        .option-item.selected .option-letter::after {
+            content: '✓';
+            position: absolute;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        /* ============ 结果视图 ============ */
+        .result-card {
+            text-align: center;
+            animation: bounceIn 0.5s ease forwards;
+        }
+        .result-emoji {
+            font-size: 72px;
+            display: block;
+            margin-bottom: 8px;
+            animation: pulseDot 2s ease-in-out infinite;
+        }
+        .result-badge {
+            display: inline-block;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            background: var(--accent);
+            color: #fff;
+            padding: 6px 18px;
+            border-radius: 20px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+        .result-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--accent);
+            letter-spacing: 0.4px;
+        }
+        .result-desc {
+            font-size: 0.95rem;
+            line-height: 1.7;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            padding: 0 4px;
+        }
+        .result-tip {
+            display: inline-block;
+            background: #fdf6e8;
+            border-left: 4px solid #f0c040;
+            padding: 10px 16px;
+            border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+            font-size: 0.85rem;
+            color: #6b5a2e;
+            margin-top: 8px;
+            text-align: left;
+            line-height: 1.5;
+        }
+        .result-divider {
+            width: 50px;
+            height: 3px;
+            background: repeating-linear-gradient(90deg, #1a1a1a 0px, #1a1a1a 6px, transparent 6px, transparent 12px);
+            margin: 16px auto;
+            border-radius: 2px;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 18px;
+        }
+
+        /* ============ 后台管理 ============ */
+        .admin-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .admin-stats {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+        .stat-card {
+            flex: 1;
+            min-width: 80px;
+            background: #f9f9f7;
+            border: 2px solid #e8e8e4;
+            border-radius: var(--radius-sm);
+            padding: 14px 12px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            letter-spacing: 0.3px;
+        }
+        .stat-card .stat-num {
+            font-size: 1.6rem;
+            display: block;
+            color: var(--accent);
+        }
+        .records-table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border-radius: var(--radius-sm);
+            border: 2px solid #e8e8e4;
+            max-height: 420px;
+            overflow-y: auto;
+        }
+        .records-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            min-width: 700px;
+        }
+        .records-table th,
+        .records-table td {
+            padding: 10px 8px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            white-space: nowrap;
+        }
+        .records-table th {
+            background: #f5f5f3;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            font-size: 0.75rem;
+        }
+        .records-table tbody tr:hover {
+            background: #fafaf8;
+        }
+        .records-table .result-tag {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.72rem;
+            letter-spacing: 0.3px;
+            background: #f0f0ed;
+        }
+        .records-table .result-tag.tag-a {
+            background: #e8e0f0;
+            color: #4a3070;
+        }
+        .records-table .result-tag.tag-b {
+            background: #dce8f0;
+            color: #2a4a60;
+        }
+        .records-table .result-tag.tag-c {
+            background: #d8f0e0;
+            color: #2a5030;
+        }
+        .records-table .result-tag.tag-d {
+            background: #f0e8d8;
+            color: #5a4020;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+        .empty-state .empty-icon {
+            font-size: 56px;
+            display: block;
+            margin-bottom: 10px;
+        }
+        .admin-password-wrap {
+            max-width: 360px;
+            margin: 40px auto;
+            text-align: center;
+        }
+        .admin-password-wrap .form-input {
+            text-align: center;
+            letter-spacing: 2px;
+            font-size: 1.1rem;
+        }
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 999;
+            background: #1a1a1a;
+            color: #fff;
+            padding: 10px 22px;
+            border-radius: 24px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease, transform 0.35s ease;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(4px);
+        }
+
+        /* 管理入口 */
+        .admin-entry {
+            text-align: center;
+            margin-top: 14px;
+            font-size: 0.7rem;
+            color: #c5c5c0;
+            cursor: default;
+            user-select: none;
+            letter-spacing: 0.5px;
+        }
+        .admin-entry span {
+            cursor: pointer;
+            transition: color 0.3s;
+            text-decoration: none;
+            color: #c5c5c0;
+        }
+        .admin-entry span:hover {
+            color: #888;
+        }
+
+        /* ============ 响应式 ============ */
+        @media (max-width: 600px) {
+            .view {
+                padding: 24px 16px 28px;
+            }
+            .site-title {
+                font-size: 1.4rem;
+            }
+            .question-text {
+                font-size: 0.95rem;
+            }
+            .option-item {
+                padding: 11px 12px;
+                font-size: 0.88rem;
+                gap: 8px;
+            }
+            .option-letter {
+                width: 28px;
+                height: 28px;
+                font-size: 0.78rem;
+            }
+            .btn {
+                padding: 11px 22px;
+                font-size: 0.9rem;
+            }
+            .result-emoji {
+                font-size: 56px;
+            }
+            .result-title {
+                font-size: 1.2rem;
+            }
+            .records-table {
+                font-size: 0.7rem;
+                min-width: 600px;
+            }
+            .btn-group {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .btn-group .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Toast提示 -->
+    <div class="toast" id="toast"></div>
+
+    <!-- 主容器 -->
+    <div class="main-container" id="mainContainer">
+        <!-- 顶部装饰条 -->
+        <div class="top-strip"></div>
+
+        <!-- ==================== 视图1：信息填写 ==================== -->
+        <div class="view active" id="viewInfo">
+            <div class="header-section">
+                <div class="logo-icon">🔮</div>
+                <h1 class="site-title">测测你的近况</h1>
+                <p class="site-subtitle">先简单介绍一下自己吧 ✨</p>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="nickname">昵称 <span class="required-star">*</span></label>
+                <input type="text" class="form-input" id="nickname" placeholder="请输入你的昵称" maxlength="30" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="birthday">生日</label>
+                <input type="date" class="form-input" id="birthday">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="major">专业</label>
+                <input type="text" class="form-input" id="major" placeholder="请输入你的专业（如计算机科学）" maxlength="40" autocomplete="off">
+            </div>
+            <button class="btn btn-primary btn-full" id="btnStart" onclick="startTest()">
+                开始测试 → 共10道题
+            </button>
+            <div class="admin-entry">
+                测测你的近况 · <span onclick="goToAdmin()" title="管理后台">⚙</span>
+            </div>
+        </div>
+
+        <!-- ==================== 视图2：答题 ==================== -->
+        <div class="view" id="viewQuiz">
+            <div class="header-section" style="margin-bottom:4px;">
+                <span class="logo-icon" style="font-size:32px;">📋</span>
+                <p class="site-subtitle" style="margin-top:0;">选出最符合你的选项</p>
+            </div>
+            <div class="progress-wrap">
+                <div class="progress-bar-outer">
+                    <div class="progress-bar-inner" id="progressBar"></div>
+                </div>
+                <span class="progress-text" id="progressText">1/10</span>
+            </div>
+            <div id="questionContainer"></div>
+            <div style="display:flex;gap:10px;justify-content:space-between;margin-top:8px;flex-wrap:wrap;">
+                <button class="btn btn-outline btn-sm" id="btnPrev" onclick="prevQuestion()" disabled>← 上一题</button>
+                <button class="btn btn-primary btn-sm" id="btnNext" onclick="nextQuestion()" disabled>下一题 →</button>
+            </div>
+        </div>
+
+        <!-- ==================== 视图3：结果 ==================== -->
+        <div class="view" id="viewResult">
+            <div class="result-card" id="resultCard"></div>
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="restartTest()">🔄 再测一次</button>
+                <button class="btn btn-outline" onclick="shareResult()">📤 分享结果</button>
+            </div>
+            <div class="admin-entry" style="margin-top:18px;">
+                测测你的近况 · <span onclick="goToAdmin()" title="管理后台">⚙</span>
+            </div>
+        </div>
+
+        <!-- ==================== 视图4：后台管理 ==================== -->
+        <div class="view" id="viewAdmin">
+            <div class="header-section">
+                <div class="logo-icon">🔐</div>
+                <h2 class="site-title">管理后台</h2>
+                <p class="site-subtitle">查看测试者数据</p>
+            </div>
+            <div id="adminContent"></div>
+            <div style="text-align:center;margin-top:16px;">
+                <button class="btn btn-outline btn-sm" onclick="leaveAdmin()">← 返回测试页面</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ==================== 全局状态 ====================
+            const STORAGE_KEY = 'cece_test_records';
+            const ADMIN_PASSWORD = 'cece123'; // 后台密码，可自行修改
+
+            let userInfo = {
+                nickname: '',
+                birthday: '',
+                major: ''
+            };
+            let answers = {}; // { q1: 'A', q2: 'B', ... q10: 'D' }
+            let currentQuestionIndex = 0;
+            let isAdminLoggedIn = false;
+
+            // 题目数据
+            const questions = [{
+                id: 'q1',
+                num: 1,
+                text: '感觉自己最近的运气像什么？',
+                options: [
+                    { letter: 'A', text: '衰神附体，喝凉水都塞牙' },
+                    { letter: 'B', text: '平平无奇，没什么特别' },
+                    { letter: 'C', text: '小幸运不断，偶尔中奖' },
+                    { letter: 'D', text: '锦鲤本鲤，好运爆棚' }
+                ]
+            }, {
+                id: 'q2',
+                num: 2,
+                text: '最近这段时间，你耳机里循环最多、最能代表你当下心情的音乐，更接近下面哪一种风格？',
+                options: [
+                    { letter: 'A', text: '充满感染力的韩流团体主打' },
+                    { letter: 'B', text: '态度鲜明、节奏带劲的欧美说唱' },
+                    { letter: 'C', text: '旋律抓耳、情感共鸣强的华语流行' },
+                    { letter: 'D', text: '温柔治愈、娓娓道来的日系抒情曲' }
+                ]
+            }, {
+                id: 'q3',
+                num: 3,
+                text: '当你想要与一位旧友重温过往、聊聊心里话时，你会选择以下哪位朋友？',
+                options: [
+                    { letter: 'A', text: '初中时彼此掏心掏肺，后来却因时间与距离渐渐淡了联系的朋友' },
+                    { letter: 'B', text: '高中时形影不离、无话不谈，毕业后偶尔问候却许久未见的伙伴' },
+                    { letter: 'C', text: '大学时一起上课吃饭、形影相伴，毕业后却失联的搭子' },
+                    { letter: 'D', text: '工作中曾对你照顾有加，离职后再也没有机会联系的前同事' }
+                ]
+            }, {
+                id: 'q4',
+                num: 4,
+                text: '近期让你想要疯狂吐槽倾诉的压力来源更接近以下的哪种？',
+                options: [
+                    { letter: 'A', text: '工作或学业上的任务太重，deadlines追着跑' },
+                    { letter: 'B', text: '人际关系（家人、朋友、同事之间）有些心累或者矛盾' },
+                    { letter: 'C', text: '对未来的规划（比如换专业、升学、工作）感觉很迷茫' },
+                    { letter: 'D', text: '其实最近整体还好，没什么特别大的压力' }
+                ]
+            }, {
+                id: 'q5',
+                num: 5,
+                text: '你和一个朋友已经很久没见面，平时也几乎不私聊，只在朋友圈偶尔点赞互动。某天，对方突然发消息给你，你的第一反应是？',
+                options: [
+                    { letter: 'A', text: '挺开心的，感觉对方还惦记着自己' },
+                    { letter: 'B', text: '有点意外，但还是会顺着聊聊彼此的近况' },
+                    { letter: 'C', text: '会下意识猜测，对方是不是有事要帮忙才来找我' },
+                    { letter: 'D', text: '莫名有点尴尬，一时不知道该怎么接话' }
+                ]
+            }, {
+                id: 'q6',
+                num: 6,
+                text: '什么情况会让你忍不住换掉社交软件的头像和个签？',
+                options: [
+                    { letter: 'A', text: '刚发生一件超酷或超糗的事，不换头像根本压不住分享欲' },
+                    { letter: 'B', text: '看腻了旧的，单纯想给生活换个皮肤，清爽一下' },
+                    { letter: 'C', text: '心情大起大落，头像和个签就是我的情绪树洞，不想直接说' },
+                    { letter: 'D', text: '被某部作品、角色或新风格击中，想立刻"变成那样"' }
+                ]
+            }, {
+                id: 'q7',
+                num: 7,
+                text: '如果曾经很要好但现在很久未联系的朋友突然约你周末出去，你更期待去哪里？',
+                options: [
+                    { letter: 'A', text: '安静的书店或奶茶店，随意聊聊近况' },
+                    { letter: 'B', text: '热闹的夜市或游乐园，一起尽情玩闹' },
+                    { letter: 'C', text: '一场Livehouse演出或艺术展览，边看边分享感受' },
+                    { letter: 'D', text: '风景不错的公园或河边，散步放松地聊天' }
+                ]
+            }, {
+                id: 'q8',
+                num: 8,
+                text: '你参加了一场久违的老友聚会，到场的朋友中有很多是曾经很要好，但现在只在朋友圈偶尔互动、很少见面的旧识。以下哪种感觉，最让你觉得"嗯，我们的友谊还是没变"？',
+                options: [
+                    { letter: 'A', text: '他还是那么让人放心，承诺过的事全都放在心上' },
+                    { letter: 'B', text: '一开口就接住了我的梗，还是那个笑点一致的玩伴' },
+                    { letter: 'C', text: '话里话外都偏袒着我，让我觉得自己始终被特别对待' },
+                    { letter: 'D', text: '彼此几乎不用多说，一个表情就懂了对方在想什么' }
+                ]
+            }, {
+                id: 'q9',
+                num: 9,
+                text: '朋友突然说："我觉得你最近变了。"你心里冒出的第一个念头是：',
+                options: [
+                    { letter: 'A', text: '"完了，是不是我脾气变差了/变无聊了？"' },
+                    { letter: 'B', text: '"哈？我明明还是我啊。"' },
+                    { letter: 'C', text: '"快说说哪里变了？好的坏的？"（甚至有点期待）' },
+                    { letter: 'D', text: '"……确实，最近压力大/熬夜多，被看出来了。"' }
+                ]
+            }, {
+                id: 'q10',
+                num: 10,
+                text: '你觉得自己更像哪种网络状态？',
+                options: [
+                    { letter: 'A', text: '正在输入……——永远准备说点什么，最后全部删掉' },
+                    { letter: 'B', text: '已读不回——看到了所有消息，但觉得装死是最优解' },
+                    { letter: 'C', text: '无信号——与世界断联时反而最安心' },
+                    { letter: 'D', text: '99+未读——囤积欲极强，认为点开就是输' }
+                ]
+            }];
+
+            // 结果映射（根据第10题答案）
+            const resultMap = {
+                'A': {
+                    type: '正在输入……',
+                    emoji: '⌨️',
+                    title: '薛定谔的表达欲持有者',
+                    desc: '你近期处于"薛定谔的表达欲"状态——大脑里的小作文能绕地球三圈，但发送键仿佛有千斤重。你在社交边缘反复横跳，像个内心戏超足的哑剧演员，每次删完字都觉得自己拯救了一场宇宙级社死。',
+                    tip: '💡 建议：偶尔让那些删掉的话出来透透气，哪怕只是发个句号。',
+                    badgeClass: 'tag-a'
+                },
+                'B': {
+                    type: '已读不回',
+                    emoji: '🦉',
+                    title: '洞穴守护者',
+                    desc: '你近期解锁了"洞穴守护者"人格。消息像雨点般砸来，你却自带隐形斗篷，冷静观察人类迷惑行为大赏。不是冷漠，是觉得沉默比表情包更有力量，装死时甚至能听见自己哲学家的叹息。',
+                    tip: '⚠️ 警告：小心太久没动静，朋友会给你举办线上追悼会。',
+                    badgeClass: 'tag-b'
+                },
+                'C': {
+                    type: '无信号',
+                    emoji: '🏔️',
+                    title: '数字游牧民的反向操作员',
+                    desc: '你近期化身"数字游牧民的反向操作员"。手机飞行模式是常态，你在离线世界里捡拾被Wi-Fi冲走的灵魂。别人焦虑是没网，你焦虑是有网——恭喜，你已获得"山顶洞人2.0"认证勋章，并发现断联时连呼吸都带着松针的清香。',
+                    tip: '🌿 恭喜：你已获得"山顶洞人2.0"认证勋章。',
+                    badgeClass: 'tag-c'
+                },
+                'D': {
+                    type: '99+未读',
+                    emoji: '🐉',
+                    title: '红点炼金术士',
+                    desc: '你近期沉迷"红点炼金术"。未读消息像龙的金币般越堆越高，你享受被信息淹没却稳如泰山的掌控感。点开？那等于向数字世界投降。你坚信每条未读都是待拆的盲盒，偶尔还会对着99+冷笑："呵，想骗我输？"',
+                    tip: '📱 温馨提示：小心某天手机被消息活埋，你将成为第一个被@所有人逼疯的哲学家。',
+                    badgeClass: 'tag-d'
+                }
+            };
+
+            // ==================== DOM引用 ====================
+            const $viewInfo = document.getElementById('viewInfo');
+            const $viewQuiz = document.getElementById('viewQuiz');
+            const $viewResult = document.getElementById('viewResult');
+            const $viewAdmin = document.getElementById('viewAdmin');
+            const $questionContainer = document.getElementById('questionContainer');
+            const $progressBar = document.getElementById('progressBar');
+            const $progressText = document.getElementById('progressText');
+            const $btnPrev = document.getElementById('btnPrev');
+            const $btnNext = document.getElementById('btnNext');
+            const $resultCard = document.getElementById('resultCard');
+            const $adminContent = document.getElementById('adminContent');
+            const $toast = document.getElementById('toast');
+            const $nickname = document.getElementById('nickname');
+            const $birthday = document.getElementById('birthday');
+            const $major = document.getElementById('major');
+            const $btnStart = document.getElementById('btnStart');
+
+            // ==================== 视图切换 ====================
+            function showView(view) {
+                [$viewInfo, $viewQuiz, $viewResult, $viewAdmin].forEach(v => v.classList.remove(
+                'active'));
+                view.classList.add('active');
+                // 重新触发动画
+                view.style.animation = 'none';
+                view.offsetHeight;
+                view.style.animation = '';
+            }
+
+            // ==================== Toast ====================
+            let toastTimer;
+
+            function showToast(msg, duration = 2200) {
+                clearTimeout(toastTimer);
+                $toast.textContent = msg;
+                $toast.classList.add('show');
+                toastTimer = setTimeout(() => {
+                    $toast.classList.remove('show');
+                }, duration);
+            }
+
+            // ==================== 数据存储 ====================
+            function getRecords() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    return raw ? JSON.parse(raw) : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function saveRecord(record) {
+                const records = getRecords();
+                records.push(record);
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+                    return true;
+                } catch (e) {
+                    showToast('存储空间不足，请清理旧数据');
+                    return false;
+                }
+            }
+
+            function clearAllRecords() {
+                localStorage.removeItem(STORAGE_KEY);
+            }
+
+            // ==================== 开始测试 ====================
+            function startTest() {
+                const nickname = $nickname.value.trim();
+                if (!nickname) {
+                    showToast('请先填写昵称哦～');
+                    $nickname.focus();
+                    $nickname.style.borderColor = '#e04848';
+                    setTimeout(() => { $nickname.style.borderColor = ''; }, 1500);
+                    return;
+                }
+                userInfo.nickname = nickname;
+                userInfo.birthday = $birthday.value || '';
+                userInfo.major = $major.value.trim() || '';
+                answers = {};
+                currentQuestionIndex = 0;
+                showView($viewQuiz);
+                renderQuestion();
+                updateProgress();
+            }
+
+            // ==================== 渲染题目 ====================
+            function renderQuestion() {
+                const q = questions[currentQuestionIndex];
+                const existingAnswer = answers[q.id] || null;
+                let html = `<div class="question-card">
+                    <span class="question-number">第 ${q.num} 题 / 共10题</span>
+                    <p class="question-text">${q.text}</p>
+                    <ul class="options-list">`;
+                q.options.forEach(opt => {
+                    const selected = existingAnswer === opt.letter ? ' selected' : '';
+                    html += `
+                        <li class="option-item${selected}"
+                            data-question-id="${q.id}"
+                            data-letter="${opt.letter}"
+                            onclick="selectOption('${q.id}', '${opt.letter}', this)">
+                            <span class="option-letter">${opt.letter}</span>
+                            <span class="option-text">${opt.text}</span>
+                        </li>`;
+                });
+                html += '</ul></div>';
+                $questionContainer.innerHTML = html;
+                updateNavButtons();
+                // 滚动到顶部
+                $viewQuiz.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            function selectOption(questionId, letter, element) {
+                // 更新选中状态
+                const allItems = $questionContainer.querySelectorAll('.option-item');
+                allItems.forEach(item => item.classList.remove('selected'));
+                element.classList.add('selected');
+                // 保存答案
+                answers[questionId] = letter;
+                updateNavButtons();
+                // 选中后短暂延迟自动进入下一题
+                if (currentQuestionIndex < questions.length - 1) {
+                    setTimeout(() => {
+                        if (answers[questions[currentQuestionIndex].id] === letter) {
+                            nextQuestion();
+                        }
+                    }, 450);
+                } else {
+                    // 最后一题选中后，启用提交
+                    updateNavButtons();
+                }
+            }
+
+            function updateNavButtons() {
+                const q = questions[currentQuestionIndex];
+                const hasAnswer = !!answers[q.id];
+                $btnPrev.disabled = currentQuestionIndex === 0;
+                if (currentQuestionIndex === questions.length - 1) {
+                    $btnNext.textContent = '✨ 查看结果';
+                    $btnNext.disabled = !hasAnswer;
+                    $btnNext.onclick = submitTest;
+                } else {
+                    $btnNext.textContent = '下一题 →';
+                    $btnNext.disabled = !hasAnswer;
+                    $btnNext.onclick = nextQuestion;
+                }
+                updateProgress();
+            }
+
+            function updateProgress() {
+                const answeredCount = Object.keys(answers).length;
+                const progress = Math.round((answeredCount / questions.length) * 100);
+                $progressBar.style.width = progress + '%';
+                $progressText.textContent = (currentQuestionIndex + 1) + '/10';
+            }
+
+            function nextQuestion() {
+                if (currentQuestionIndex < questions.length - 1) {
+                    currentQuestionIndex++;
+                    renderQuestion();
+                    updateProgress();
+                }
+            }
+
+            function prevQuestion() {
+                if (currentQuestionIndex > 0) {
+                    currentQuestionIndex--;
+                    renderQuestion();
+                    updateProgress();
+                }
+            }
+
+            // ==================== 提交测试 ====================
+            function submitTest() {
+                // 检查是否所有题目都已回答
+                const allAnswered = questions.every(q => !!answers[q.id]);
+                if (!allAnswered) {
+                    showToast('请回答所有题目后再查看结果～');
+                    return;
+                }
+                const q10Answer = answers['q10'];
+                const resultData = resultMap[q10Answer];
+                if (!resultData) {
+                    showToast('出错了，请重新测试');
+                    return;
+                }
+                // 保存记录
+                const record = {
+                    id: Date.now(),
+                    nickname: userInfo.nickname,
+                    birthday: userInfo.birthday,
+                    major: userInfo.major,
+                    answers: { ...answers },
+                    resultType: q10Answer,
+                    resultTitle: resultData.title,
+                    createdAt: new Date().toISOString()
+                };
+                const saved = saveRecord(record);
+                if (!saved) {
+                    // 即使存储失败也展示结果
+                    console.warn('数据存储失败');
+                }
+                // 展示结果
+                displayResult(resultData);
+                showView($viewResult);
+                $viewResult.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            function displayResult(resultData) {
+                $resultCard.innerHTML = `
+                    <span class="result-emoji">${resultData.emoji}</span>
+                    <span class="result-badge">${resultData.type}</span>
+                    <h2 class="result-title">${resultData.title}</h2>
+                    <div class="result-divider"></div>
+                    <p class="result-desc">${resultData.desc}</p>
+                    <div class="result-tip">${resultData.tip}</div>
+                `;
+            }
+
+            function restartTest() {
+                userInfo = { nickname: '', birthday: '', major: '' };
+                answers = {};
+                currentQuestionIndex = 0;
+                $nickname.value = '';
+                $birthday.value = '';
+                $major.value = '';
+                showView($viewInfo);
+                $viewInfo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            function shareResult() {
+                const q10Answer = answers['q10'];
+                const resultData = resultMap[q10Answer];
+                if (!resultData) return;
+                const shareText = `🔮 测测你的近况\n\n我的结果是：${resultData.emoji} ${resultData.title}\n"${resultData.type}"\n\n${resultData.desc}\n\n快来测测你的近况吧！`;
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(shareText).then(() => {
+                        showToast('📋 结果已复制到剪贴板，分享给朋友吧！');
+                    }).catch(() => {
+                        showToast('分享文案：' + shareText.substring(0, 40) + '...');
+                    });
+                } else {
+                    // 降级方案
+                    const textarea = document.createElement('textarea');
+                    textarea.value = shareText;
+                    textarea.style.position = 'fixed';
+                    textarea.style.opacity = '0';
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    try {
+                        document.execCommand('copy');
+                        showToast('📋 结果已复制到剪贴板！');
+                    } catch (e) {
+                        showToast('复制失败，请截图分享～');
+                    }
+                    document.body.removeChild(textarea);
+                }
+            }
+
+            // ==================== 后台管理 ====================
+            function goToAdmin() {
+                if (isAdminLoggedIn) {
+                    renderAdminPanel();
+                    showView($viewAdmin);
+                    return;
+                }
+                // 显示密码输入界面
+                $adminContent.innerHTML = `
+                    <div class="admin-password-wrap">
+                        <div class="empty-icon">🔐</div>
+                        <p style="margin-bottom:14px;font-weight:600;color:var(--accent);">请输入后台管理密码</p>
+                        <input type="password" class="form-input" id="adminPassword" placeholder="请输入密码" maxlength="20" style="text-align:center;letter-spacing:3px;">
+                        <button class="btn btn-primary btn-full" style="margin-top:12px;" onclick="verifyAdminPassword()">验证进入</button>
+                        <p style="font-size:0.7rem;color:#bbb;margin-top:8px;">默认密码：cece123</p>
+                    </div>
+                `;
+                showView($viewAdmin);
+                setTimeout(() => {
+                    const pwInput = document.getElementById('adminPassword');
+                    if (pwInput) pwInput.focus();
+                }, 300);
+            }
+
+            function verifyAdminPassword() {
+                const pwInput = document.getElementById('adminPassword');
+                if (!pwInput) return;
+                const pw = pwInput.value.trim();
+                if (pw === ADMIN_PASSWORD) {
+                    isAdminLoggedIn = true;
+                    showToast('✅ 验证成功，欢迎进入后台');
+                    renderAdminPanel();
+                } else {
+                    showToast('❌ 密码错误，请重试');
+                    pwInput.value = '';
+                    pwInput.focus();
+                    pwInput.style.borderColor = '#e04848';
+                    setTimeout(() => { pwInput.style.borderColor = ''; }, 1500);
+                }
+            }
+
+            function leaveAdmin() {
+                isAdminLoggedIn = false;
+                $adminContent.innerHTML = '';
+                showView($viewInfo);
+                $viewInfo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            function renderAdminPanel() {
+                const records = getRecords();
+                const totalCount = records.length;
+                // 统计各结果数量
+                const stats = { A: 0, B: 0, C: 0, D: 0 };
+                records.forEach(r => {
+                    if (stats[r.resultType] !== undefined) stats[r.resultType]++;
+                });
+                let html = `
+                    <div class="admin-header">
+                        <span style="font-weight:700;font-size:1rem;">📊 共 <b>${totalCount}</b> 条测试记录</span>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button class="btn btn-outline btn-sm" onclick="exportData()">📥 导出JSON</button>
+                            <button class="btn btn-danger btn-sm" onclick="clearData()">🗑 清空数据</button>
+                        </div>
+                    </div>
+                    <div class="admin-stats">
+                        <div class="stat-card">⌨️ 正在输入…<br><span class="stat-num">${stats.A}</span></div>
+                        <div class="stat-card">🦉 已读不回<br><span class="stat-num">${stats.B}</span></div>
+                        <div class="stat-card">🏔️ 无信号<br><span class="stat-num">${stats.C}</span></div>
+                        <div class="stat-card">🐉 99+未读<br><span class="stat-num">${stats.D}</span></div>
+                    </div>`;
+
+                if (totalCount === 0) {
+                    html += `<div class="empty-state">
+                        <span class="empty-icon">📭</span>
+                        <p>暂无测试记录</p>
+                        <p style="font-size:0.8rem;">当有用户完成测试后，数据将显示在这里</p>
+                    </div>`;
+                } else {
+                    html += `<div class="records-table-wrap">
+                        <table class="records-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>昵称</th>
+                                    <th>生日</th>
+                                    <th>专业</th>
+                                    <th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th><th>Q5</th>
+                                    <th>Q6</th><th>Q7</th><th>Q8</th><th>Q9</th><th>Q10</th>
+                                    <th>结果</th>
+                                    <th>时间</th>
+                                </tr>
+                            </thead>
+                            <tbody>`;
+                    records.slice().reverse().forEach((r, idx) => {
+                        const resData = resultMap[r.resultType] || {};
+                        const timeStr = r.createdAt ? new Date(r.createdAt).toLocaleString(
+                            'zh-CN', { month: 'short', day: 'numeric', hour: '2-digit',
+                                minute: '2-digit' }) : '-';
+                        html += `<tr>
+                            <td>${totalCount - idx}</td>
+                            <td><b>${escapeHtml(r.nickname)}</b></td>
+                            <td>${escapeHtml(r.birthday || '-')}</td>
+                            <td>${escapeHtml(r.major || '-')}</td>
+                            <td>${r.answers.q1 || '-'}</td>
+                            <td>${r.answers.q2 || '-'}</td>
+                            <td>${r.answers.q3 || '-'}</td>
+                            <td>${r.answers.q4 || '-'}</td>
+                            <td>${r.answers.q5 || '-'}</td>
+                            <td>${r.answers.q6 || '-'}</td>
+                            <td>${r.answers.q7 || '-'}</td>
+                            <td>${r.answers.q8 || '-'}</td>
+                            <td>${r.answers.q9 || '-'}</td>
+                            <td><b>${r.answers.q10 || '-'}</b></td>
+                            <td><span class="result-tag ${resData.badgeClass || ''}">${escapeHtml(r.resultTitle || '')}</span></td>
+                            <td style="font-size:0.7rem;">${timeStr}</td>
+                        </tr>`;
+                    });
+                    html += '</tbody></table></div>';
+                }
+                $adminContent.innerHTML = html;
+                showView($viewAdmin);
+            }
+
+            function escapeHtml(str) {
+                if (!str) return '';
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+
+            function exportData() {
+                const records = getRecords();
+                if (records.length === 0) {
+                    showToast('暂无数据可导出');
+                    return;
+                }
+                const jsonStr = JSON.stringify(records, null, 2);
+                const blob = new Blob([jsonStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = '测测你的近况_数据导出_' + new Date().toISOString().slice(0, 10) + '.json';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('✅ 数据已导出');
+            }
+
+            function clearData() {
+                if (confirm('确定要清空所有测试数据吗？此操作不可恢复！')) {
+                    clearAllRecords();
+                    showToast('🗑 数据已清空');
+                    renderAdminPanel();
+                }
+            }
+
+            // ==================== 键盘导航 ====================
+            document.addEventListener('keydown', function(e) {
+                // 在答题视图中支持键盘操作
+                if ($viewQuiz.classList.contains('active')) {
+                    const q = questions[currentQuestionIndex];
+                    const key = e.key.toUpperCase();
+                    if (['A', 'B', 'C', 'D'].includes(key) && !answers[q.id]) {
+                        const optionEl = $questionContainer.querySelector(`.option-item[data-letter="${key}"]`);
+                        if (optionEl) {
+                            selectOption(q.id, key, optionEl);
+                        }
+                    }
+                    if (e.key === 'ArrowRight' && !$btnNext.disabled && currentQuestionIndex < questions
+                        .length - 1) {
+                        e.preventDefault();
+                        nextQuestion();
+                    }
+                    if (e.key === 'ArrowLeft' && !$btnPrev.disabled) {
+                        e.preventDefault();
+                        prevQuestion();
+                    }
+                    if (e.key === 'Enter' && currentQuestionIndex === questions.length - 1 && !$btnNext
+                        .disabled) {
+                        e.preventDefault();
+                        submitTest();
+                    }
+                }
+                // 在信息填写视图，回车开始测试
+                if ($viewInfo.classList.contains('active') && e.key === 'Enter') {
+                    e.preventDefault();
+                    startTest();
+                }
+            });
+
+            // ==================== 初始化 ====================
+            function init() {
+                // 检查URL hash
+                if (window.location.hash === '#admin') {
+                    goToAdmin();
+                }
+                // 监听hash变化
+                window.addEventListener('hashchange', function() {
+                    if (window.location.hash === '#admin') {
+                        goToAdmin();
+                    } else if (window.location.hash === '') {
+                        if ($viewAdmin.classList.contains('active')) {
+                            leaveAdmin();
+                        }
+                    }
+                });
+                // 日期输入框默认值提示
+                if ($birthday && !$birthday.value) {
+                    $birthday.setAttribute('max', new Date().toISOString().split('T')[0]);
+                }
+                console.log('🔮 测测你的近况 - 网站已就绪');
+                console.log('💡 提示：访问 #admin 可进入后台管理（默认密码：cece123）');
+            }
+
+            // 暴露到全局作用域
+            window.startTest = startTest;
+            window.selectOption = selectOption;
+            window.nextQuestion = nextQuestion;
+            window.prevQuestion = prevQuestion;
+            window.submitTest = submitTest;
+            window.restartTest = restartTest;
+            window.shareResult = shareResult;
+            window.goToAdmin = goToAdmin;
+            window.verifyAdminPassword = verifyAdminPassword;
+            window.leaveAdmin = leaveAdmin;
+            window.exportData = exportData;
+            window.clearData = clearData;
+
+            init();
+        })();
+    </script>
+</body>
+</html>
